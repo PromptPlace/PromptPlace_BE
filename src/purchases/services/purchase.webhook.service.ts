@@ -1,7 +1,7 @@
 import { PurchaseRequestRepository } from '../repositories/purchase.request.repository';
 import { PurchaseCompleteRepository } from '../repositories/purchase.complete.repository';
 import prisma from '../../config/prisma';
-import { PayplePaymentResult, parseAgreedAt, verifyPayplePayment } from '../utils/payple';
+import { PayplePaymentResult, decodeOrderMetadata, parseAgreedAt, verifyPayplePayment } from '../utils/payple';
 import { calculateSettlementFee } from '../utils/fee';
 import eventBus from '../../config/eventBus';
 
@@ -14,8 +14,7 @@ export const WebhookService = {
         const processed = await PurchaseCompleteRepository.findPaymentByOid(result.PCD_PAY_OID);
         if (processed?.status === 'Succeed') return;
       }
-      let metadata: { prompt_id?: number; user_id?: number } = {};
-      try { metadata = JSON.parse(result.PCD_USER_DEFINE1 ?? '{}'); } catch { /* invalid metadata */ }
+      const metadata = decodeOrderMetadata(result.PCD_USER_DEFINE1);
       const promptId = Number(metadata.prompt_id);
       if (!Number.isSafeInteger(promptId) || promptId <= 0) {
         console.error('[Webhook] Prompt ID missing in PCD_USER_DEFINE1');

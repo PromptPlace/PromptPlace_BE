@@ -3,20 +3,16 @@ import { PurchaseRequestRepository } from '../repositories/purchase.request.repo
 import { PurchaseCompleteRepository } from '../repositories/purchase.complete.repository';
 import { AppError } from '../../errors/AppError';
 import prisma from '../../config/prisma';
-import { parseAgreedAt, verifyPayplePayment } from '../utils/payple';
+import { decodeOrderMetadata, parseAgreedAt, verifyPayplePayment } from '../utils/payple';
 import { calculateSettlementFee } from '../utils/fee';
 import eventBus from '../../config/eventBus';
 
 export const PurchaseCompleteService = {
   async completePurchase(userId: number, dto: PurchaseCompleteRequestDTO): Promise<PurchaseCompleteResponseDTO> {
     // 다른 사용자의 인증 결과로 승인 요청을 보내지 않는다.
-    let callbackUserId: number | undefined;
-    let callbackPromptId: number | undefined;
-    try {
-      const metadata = JSON.parse(dto.PCD_USER_DEFINE1 ?? '{}');
-      callbackUserId = Number(metadata.user_id);
-      callbackPromptId = Number(metadata.prompt_id);
-    } catch { /* invalid metadata */ }
+    const metadata = decodeOrderMetadata(dto.PCD_USER_DEFINE1);
+    const callbackUserId = Number(metadata.user_id);
+    const callbackPromptId = Number(metadata.prompt_id);
     if (callbackUserId !== userId) {
       throw new AppError('결제 요청 사용자와 로그인 사용자가 다릅니다.', 403, 'Forbidden');
     }

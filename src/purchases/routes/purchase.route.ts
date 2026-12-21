@@ -71,8 +71,8 @@ const router = Router();
  *                 PCD_PAY_TOTAL: { type: number, description: "결제 금액 (서버 검증 기준)" }
  *                 PCD_USER_DEFINE1:
  *                   type: string
- *                   description: '검증/웹훅용 메타 (JSON 문자열, prompt_id/user_id 포함)'
- *                   example: '{"prompt_id":12,"user_id":5}'
+ *                   description: '검증/웹훅용 메타 (base64url로 인코딩한 JSON, prompt_id/user_id 포함). 프론트는 값을 변형하지 않고 결제창에 그대로 전달합니다.'
+ *                   example: 'eyJwcm9tcHRfaWQiOjEyLCJ1c2VyX2lkIjo1fQ'
  */
 router.post('/requests', authenticateJwt, PurchaseRequestController.requestPurchase);
 
