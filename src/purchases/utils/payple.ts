@@ -116,13 +116,23 @@ export type PaypleVerifiedPayment = {
   bankName?: string | null;
   bankNum?: string | null;
   cashReceiptUrl?: string | null;
-  customData: { prompt_id?: number; user_id?: number; agreed_at?: string };
+  customData: PaymentOrderMetadata;
 };
 
-function parseCustomDefine(define?: string): any {
-  if (!define) return {};
+export type PaymentOrderMetadata = { prompt_id?: number; user_id?: number; agreed_at?: string };
+
+// PCD_USER_DEFINE1은 페이플 폼의 <input value="...">로 이스케이프 없이 조립될 수 있어
+// JSON의 따옴표에서 값이 잘린다. 따옴표가 없는 base64url로 인코딩해 그대로 왕복시킨다. (#551)
+export function encodeOrderMetadata(metadata: PaymentOrderMetadata): string {
+  return Buffer.from(JSON.stringify(metadata), 'utf8').toString('base64url');
+}
+
+// 배포 전에 생성된 주문은 평문 JSON이므로 함께 읽는다. 손상된 값은 빈 객체로 돌려준다.
+export function decodeOrderMetadata(raw?: string): PaymentOrderMetadata {
+  if (!raw) return {};
   try {
-    const parsed = JSON.parse(define);
+    const json = raw.startsWith('{') ? raw : Buffer.from(raw, 'base64url').toString('utf8');
+    const parsed = JSON.parse(json);
     return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
   } catch {
     return {};
@@ -250,8 +260,8 @@ export async function verifyPayplePayment(
     throw new AppError('결제 금액 검증 실패 (위변조 의심)', 400, 'PaymentAmountMismatch');
   }
 
-  const customData = parseCustomDefine(verified.PCD_USER_DEFINE1);
-  const requestedData = parseCustomDefine(result.PCD_USER_DEFINE1);
+  const customData = decodeOrderMetadata(verified.PCD_USER_DEFINE1);
+  const requestedData = decodeOrderMetadata(result.PCD_USER_DEFINE1);
 
   if (!Number.isSafeInteger(Number(customData.prompt_id)) ||
       !Number.isSafeInteger(Number(customData.user_id)) ||

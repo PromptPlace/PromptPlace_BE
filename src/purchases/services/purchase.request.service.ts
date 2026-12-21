@@ -2,7 +2,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { PurchaseRequestDTO, PurchaseRequestResponseDTO } from '../dtos/purchase.request.dto';
 import { PurchaseRequestRepository } from '../repositories/purchase.request.repository';
 import { AppError } from '../../errors/AppError';
-import { requestPaypleAuth } from '../utils/payple';
+import { encodeOrderMetadata, requestPaypleAuth } from '../utils/payple';
 
 export const PurchaseRequestService = {
   async createPurchaseRequest(userId: number, dto: PurchaseRequestDTO): Promise<PurchaseRequestResponseDTO> {
@@ -41,7 +41,7 @@ export const PurchaseRequestService = {
       PCD_PAY_OID: payOid,
       PCD_PAY_GOODS: prompt.title,
       PCD_PAY_TOTAL: prompt.price,
-      PCD_USER_DEFINE1: JSON.stringify({
+      PCD_USER_DEFINE1: encodeOrderMetadata({
         prompt_id: dto.prompt_id,
         user_id: userId,
         // 동의 시각은 결제 완료 시 Purchase에 기록된다 (#533)
