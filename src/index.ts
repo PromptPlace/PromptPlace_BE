@@ -74,6 +74,8 @@ app.use("/uploads", express.static("uploads"));
 
 // CORS 설정
 const allowedOrigins = [
+  "https://floop.kr",
+  "https://www.floop.kr",
   "https://www.promptplace.kr",
   "http://localhost:5173",
   "https://promptplace-develop.vercel.app",
