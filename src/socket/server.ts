@@ -79,6 +79,8 @@ export const initSocket = (httpServer: HttpServer) => {
       origin: [
         "http://localhost:3000", 
         "http://localhost:5173",
+        "https://floop.kr",
+        "https://www.floop.kr",
         "https://www.promptplace.kr",
         "https://promptplace-develop.vercel.app",
       ],
